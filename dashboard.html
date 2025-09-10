@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GhostChat Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Orbitron', sans-serif;
+      background-color: #000;
+      color: #fff;
+      overflow: hidden;
+      transition: background 0.5s, color 0.5s;
+    }
+
+    header {
+      padding: 20px;
+      background: #0f0f0f;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 0 10px #00f0ff88;
+      position: relative;
+    }
+
+    .user-profile {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      min-width: 90px;
+    }
+    .user-avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background-size: cover;
+      background-position: center;
+      border: 2px solid hotpink;
+      box-shadow: 0 0 6px hotpink;
+    }
+
+    .user-info {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.85rem;
+    }
+
+    .username {
+      font-weight: bold;
+    }
+
+    .nickname {
+      color: #aaa;
+      font-size: 0.75rem;
+    }
+
+    .header-title {
+      font-size: 1.5rem;
+      color: #00f0ff;
+      text-align: center;
+      flex-grow: 1;
+    }
+
+    .dots {
+      cursor: pointer;
+      font-size: 1.5rem;
+      position: absolute;
+      top: 20px;
+      right: 20px;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      overflow-y: auto;
+      height: calc(100vh - 80px);
+    }
+
+    .chat-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px;
+      margin-bottom: 12px;
+      background-color: #111;
+      border-radius: 15px;
+      box-shadow: 0 0 10px #00f0ff33;
+      transition: 0.3s;
+      cursor: pointer;
+    }
+
+    .chat-item:hover {
+      background-color: #1a1a1a;
+      box-shadow: 0 0 15px #00f0ff88;
+    }
+
+    .chat-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .profile-pic {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background-size: cover;
+      background-position: center;
+      border: 2px solid transparent;
+    }
+
+    .online {
+      border-color: hotpink;
+      box-shadow: 0 0 10px hotpink;
+    }
+
+    .name-section {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-name {
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+
+    .chat-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .action-icon {
+      background: #00f0ff22;
+      border: none;
+      border-radius: 50%;
+      padding: 10px;
+      color: #00f0ff;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .action-icon:hover {
+      background: #00f0ff66;
+    }
+
+    .new-indicator {
+      width: 10px;
+      height: 10px;
+      background-color: #0f0;
+      border-radius: 50%;
+    }
+    .dropdown-menu {
+  position: absolute;
+  top: 60px;
+  right: 20px;
+  background: #111;
+  border: 1px solid #00f0ff44;
+  box-shadow: 0 0 10px #00f0ff44;
+  border-radius: 8px;
+  display: none;
+  z-index: 1000;
+  font-size: 0.9rem;
+  width: 150px;
+}
+
+.dropdown-menu div {
+  padding: 10px;
+  border-bottom: 1px solid #00f0ff22;
+  cursor: pointer;
+}
+
+.dropdown-menu div:last-child {
+  border-bottom: none;
+}
+
+.dropdown-menu div:hover {
+  background: #00f0ff22;
+}
+body.light {
+  background-color: #f0f0f0;
+  color: #000;
+}
+
+body.light header {
+  background: #fff;
+  box-shadow: 0 0 10px #00f0ff44;
+}
+
+body.light .chat-item {
+  background-color: #fff;
+  color: #000;
+  box-shadow: 0 0 8px #00f0ff22;
+}
+
+body.light .chat-item:hover {
+  background-color: #eee;
+  box-shadow: 0 0 12px #00f0ff88;
+}
+
+body.light .dropdown-menu {
+  background: #fff;
+  color: #000;
+  border-color: #00f0ff22;
+}
+
+body.light .dropdown-menu div:hover {
+  background: #00f0ff11;
+}
+
+body.light .action-icon {
+  background: #00f0ff11;
+  color: #000;
+}
+
+body.light .action-icon:hover {
+  background: #00f0ff55;
+}
+
+body.light .toast {
+  background: #000;
+  color: #fff;
+}
+.container::-webkit-scrollbar {
+  width: 6px;
+}
+.container::-webkit-scrollbar-thumb {
+  background-color: #00f0ff88;
+  border-radius: 10px;
+}
+.container::-webkit-scrollbar-track {
+  background: #111;
+}
+
+
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="user-profile">
+      <div class="user-avatar" style="background-image: url('https://i.pravatar.cc/150?img=10');"></div>
+      <div class="user-info">
+       <div class="username" id="currentUser">You</div>
+        <div class="nickname">@ghostwalker</div>
+      </div>
+    </div>
+
+    <div class="header-title">WELCOME  TO  GHOSTCHAT</div>
+    <div class="dots" onclick="toggleDropdown()">⋮</div>
+    <div id="dropdownMenu" class="dropdown-menu">
+  <div onclick="editProfile()">Edit Profile</div>
+  <div onclick="openSettings()">light & dark theme</div>
+  <div onclick="logout()">Logout</div>
+</div>
+<!-- Inside dashboard.html -->
+<div class="contact" onclick="viewProfile()" style="cursor: pointer;">
+  <img class="contact-avatar" src="https://i.pravatar.cc/150?img=1" alt="Alice" />
+  <div class="contact-name">Alice</div>
+</div>
+
+  </header>
+
+  <div class="container" id="chatList">
+    <!-- Chat items will be dynamically inserted here -->
+  </div>
+<div id="toast" class="toast" style="display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); padding:10px 20px; background:#222; color:#fff; border-radius:8px; z-index:2000;"></div>
+<script>
+  const user = localStorage.getItem("user");
+  if (!user) {
+    window.location.href = "login.html";
+  }
+</script>
+
+  <script>
+    const currentUser = localStorage.getItem("user");
+if (!currentUser) {
+  window.location.href = "login.html"; // Redirect if not logged in
+} else {
+  document.getElementById("currentUser").textContent = currentUser;
+}
+
+async function loadChats() {
+  try {
+    const res = await fetch(`/api/users?exclude=${encodeURIComponent(currentUser)}`);
+    const data = await res.json();
+
+    if (data.success) {
+      renderChats(data.users);
+    } else {
+      showToast("Failed to load chat list.");
+    }
+  } catch (err) {
+    console.error(err);
+    showToast("Error fetching users.");
+  }
+}
+
+const savedTheme = localStorage.getItem("theme");
+if (savedTheme === "light") {
+  document.body.classList.add("light");
+}
+
+ function renderChats(users) {
+  const container = document.getElementById("chatList");
+  container.innerHTML = "";
+
+  users.forEach(user => {
+    const item = document.createElement("div");
+    item.className = "chat-item";
+    item.onclick = () => window.location.href = `chat.html?user=${encodeURIComponent(user.username)}&avatar=${encodeURIComponent(user.avatar)}`;
+
+    const info = document.createElement("div");
+    info.className = "chat-info";
+
+    const avatar = document.createElement("div");
+    avatar.className = "profile-pic";
+    avatar.style.backgroundImage = `url(${user.avatar || "https://i.pravatar.cc/150?u=" + user.username})`;
+
+    const nameWrap = document.createElement("div");
+    nameWrap.className = "name-section";
+
+    const name = document.createElement("div");
+    name.className = "chat-name";
+    name.textContent = user.username;
+
+    nameWrap.appendChild(name);
+    info.appendChild(avatar);
+    info.appendChild(nameWrap);
+
+    const actions = document.createElement("div");
+    actions.className = "chat-actions";
+
+    const callBtn = document.createElement("button");
+    callBtn.className = "action-icon";
+    callBtn.innerHTML = "📞";
+    callBtn.onclick = (e) => {
+      e.stopPropagation();
+      window.location.href = `outgoing.html?to=${encodeURIComponent(user.username)}&avatar=${encodeURIComponent(user.avatar || "")}&type=voice`;
+    };
+
+    const videoBtn = document.createElement("button");
+    videoBtn.className = "action-icon";
+    videoBtn.innerHTML = "🎥";
+    videoBtn.onclick = (e) => {
+      e.stopPropagation();
+      window.location.href = `outgoing.html?to=${encodeURIComponent(user.username)}&avatar=${encodeURIComponent(user.avatar || "")}&type=video`;
+    };
+
+    actions.appendChild(callBtn);
+    actions.appendChild(videoBtn);
+
+    item.appendChild(info);
+    item.appendChild(actions);
+
+    container.appendChild(item);
+  });
+}
+
+  function viewProfile() {
+    window.location.href = "profile.html";
+  }
+
+
+    function toggleDropdown() {
+  const menu = document.getElementById("dropdownMenu");
+  menu.style.display = menu.style.display === "block" ? "none" : "block";
+}
+
+function editProfile() {
+  alert("Edit Profile clicked");
+  // Replace with actual navigation or modal
+}
+
+function openSettings() {
+  const body = document.body;
+  body.classList.toggle("light");
+  const isLight = body.classList.contains("light");
+  localStorage.setItem("theme", isLight ? "light" : "dark");
+}
+
+
+
+function logout() {
+  localStorage.removeItem("user");
+  window.location.href = 'login.html';
+}
+
+function showToast(message) {
+  const toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.style.display = "block";
+  setTimeout(() => { toast.style.display = "none"; }, 3000);
+}
+
+
+// Optional: Hide menu if clicked outside
+document.addEventListener("click", function(event) {
+  const dots = document.querySelector(".dots");
+  const menu = document.getElementById("dropdownMenu");
+  if (!dots.contains(event.target) && !menu.contains(event.target)) {
+    menu.style.display = "none";
+  }
+});
+
+
+   loadChats(); // <-- Call the async function to fetch users and render chat items
+ </script>
+</body>
+</html>

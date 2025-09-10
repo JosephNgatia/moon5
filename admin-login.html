@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GhostChat | Admin Portal</title>
+<style>
+  body {
+    margin: 0;
+    font-family: 'Orbitron', sans-serif;
+    background-color: #000;
+    color: #fff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+  .container {
+    background: #111;
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 0 30px #00f0ff88;
+    width: 300px;
+    text-align: center;
+  }
+  input, button {
+    width: 90%;
+    padding: 12px;
+    margin: 10px 0;
+    border: none;
+    border-radius: 10px;
+    background: #222;
+    color: white;
+  }
+  button {
+    width: 95%;
+    background: #00f0ff;
+    color: black;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+  button:hover:enabled {
+    background: #00d0dd;
+  }
+  .error {
+    color: red;
+    font-size: 0.9rem;
+  }
+  .switch {
+    color: #aaa;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .hidden {
+    display: none;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h2 id="adminTitle">Admin Login</h2>
+    
+    <form id="adminLoginForm">
+      <input id="adminUsername" type="text" placeholder="Admin Username" required>
+      <input id="adminPassword" type="password" placeholder="Admin Password" required>
+      <div class="error" id="adminLoginError"></div>
+      <button type="submit">Login as Admin</button>
+    </form>
+
+    <form id="adminSignupForm" class="hidden">
+      <input id="newAdminUsername" type="text" placeholder="New Admin Username" required>
+      <input id="newAdminPassword" type="password" placeholder="New Admin Password" required>
+      <div class="error" id="adminSignupError"></div>
+      <button type="submit">Create Admin Account</button>
+    </form>
+
+    <div class="switch" onclick="toggleAdminForms()">New admin? Create account</div>
+  </div>
+
+<script>
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbyhctBiro0N-T9pcKXE4WvfgJvlcLt_gr9VBjXM8uhvRDQctKhks-oAV0a43FVwW958yA/exec"; // replace with your script URL
+
+function toggleAdminForms() {
+  const loginForm = document.getElementById("adminLoginForm");
+  const signupForm = document.getElementById("adminSignupForm");
+  const title = document.getElementById("adminTitle");
+  loginForm.classList.toggle("hidden");
+  signupForm.classList.toggle("hidden");
+  title.textContent = loginForm.classList.contains("hidden") ? "Create Admin Account" : "Admin Login";
+}
+
+document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("adminUsername").value;
+  const password = document.getElementById("adminPassword").value;
+  const errorDiv = document.getElementById("adminLoginError");
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "AdminLogin");
+
+    const response = await fetch(SHEET_URL, { method: "POST", body: formData });
+    const result = await response.json();
+
+    if (result.success && result.role === "admin") {
+      localStorage.setItem("user", username);
+      localStorage.setItem("role", "admin");
+      window.location.href = "admin.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid admin credentials.";
+    }
+  } catch (err) {
+    console.error(err);
+    errorDiv.textContent = "Network error.";
+  }
+});
+
+document.getElementById("adminSignupForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("newAdminUsername").value;
+  const password = document.getElementById("newAdminPassword").value;
+  const errorDiv = document.getElementById("adminSignupError");
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "AdminSignUp");
+
+    const response = await fetch(SHEET_URL, { method: "POST", body: formData });
+    const result = await response.json();
+
+    if (result.success) {
+      alert("Admin account created! Please login.");
+      toggleAdminForms();
+      e.target.reset();
+    } else {
+      errorDiv.textContent = result.message || "Signup failed.";
+    }
+  } catch (err) {
+    console.error(err);
+    errorDiv.textContent = "Network error.";
+  }
+});
+
+async function hashPassword(password) {
+  const data = new TextEncoder().encode(password);
+  const hash = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+</script>
+</body>
+</html>

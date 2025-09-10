@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Edit Profile</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Orbitron', sans-serif;
+      background-color: #000;
+      color: #fff;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      height: 100vh;
+      padding-top: 40px;
+    }
+
+    header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      padding: 20px;
+      position: fixed;
+      top: 0;
+      background: #0f0f0f;
+      box-shadow: 0 0 10px #00f0ff88;
+    }
+
+    .back-button {
+      font-size: 1.2rem;
+      cursor: pointer;
+      color: #00f0ff;
+      margin-right: 10px;
+    }
+
+    .title {
+      font-size: 1.2rem;
+      color: #00f0ff;
+    }
+
+    .form {
+      margin-top: 100px;
+      width: 90%;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .profile-pic {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background-color: #222;
+      background-size: cover;
+      background-position: center;
+      border: 2px solid #00f0ff;
+      box-shadow: 0 0 10px #00f0ff88;
+    }
+
+    .change-photo-btn {
+      background: transparent;
+      border: 1px solid #00f0ff;
+      color: #00f0ff;
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .change-photo-btn:hover {
+      background: #00f0ff22;
+    }
+
+    label {
+      align-self: flex-start;
+      margin-left: 10px;
+      font-size: 0.9rem;
+      color: #ccc;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      background: #111;
+      color: #fff;
+      box-shadow: 0 0 6px #00f0ff33;
+    }
+
+    .readonly {
+      background: #222;
+      color: #888;
+      cursor: not-allowed;
+    }
+
+    .save-btn {
+      background: #00f0ff;
+      border: none;
+      color: #000;
+      font-weight: bold;
+      padding: 10px 20px;
+      border-radius: 25px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .save-btn:hover {
+      box-shadow: 0 0 10px #00f0ff;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="back-button" onclick="goBack()">← Back</div>
+    <div class="title">Edit Profile</div>
+  </header>
+
+  <div class="form">
+    <div id="profilePreview" class="profile-pic" style="background-image: url('https://i.pravatar.cc/150?img=10');"></div>
+    <input type="file" id="profilePicInput" accept="image/*" capture="user" style="display:none" onchange="previewImage(event)">
+    <button class="change-photo-btn" onclick="document.getElementById('profilePicInput').click()">📷 Change Profile Photo</button>
+    <button class="change-photo-btn" onclick="window.location.href='M5.html'">📸 Open Camera Page</button>
+
+    <label>Username:</label>
+    <input type="text" value="@ghostwalker" class="readonly" readonly>
+
+    <label>Nickname:</label>
+    <input type="text" id="nickname" placeholder="Enter new nickname...">
+
+    <button class="save-btn" onclick="saveChanges()">Save Changes</button>
+  </div>
+
+  <script>
+    
+function goToCamera() {
+  window.location.href = 'M5.html';
+}
+
+  function goBack() {
+    window.location.href = 'home.html';
+  }
+
+  function previewImage(event) {
+    const reader = new FileReader();
+    reader.onload = function () {
+      document.getElementById('profilePreview').style.backgroundImage = `url(${reader.result})`;
+    };
+    reader.readAsDataURL(event.target.files[0]);
+  }
+
+  function saveChanges() {
+    const nickname = document.getElementById('nickname').value;
+    alert(`Profile saved!\nNew nickname: ${nickname}`);
+    // TODO: Add logic to persist nickname/profile changes
+  }
+
+  // 🔥 Check if a photo was taken via camera.html
+  window.addEventListener('DOMContentLoaded', () => {
+    const newPic = localStorage.getItem('newProfilePic');
+    if (newPic) {
+      document.getElementById('profilePreview').style.backgroundImage = `url(${newPic})`;
+      localStorage.removeItem('newProfilePic'); // clear after use
+    }
+  });
+ 
+  function saveProfile() {
+    const nickname = document.getElementById('nickname').value;
+    const imageInput = document.getElementById('imageInput');
+
+    // Save nickname
+    if (nickname) {
+      localStorage.setItem('nickname', nickname);
+    }
+
+    // Save avatar image as base64 (if uploaded)
+    if (imageInput.files && imageInput.files[0]) {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        localStorage.setItem('avatar', e.target.result);
+        goBack();
+      };
+      reader.readAsDataURL(imageInput.files[0]);
+    } else {
+      goBack();
+    }
+  }
+
+  function goBack() {
+    window.location.href = 'dashboard.html';
+  }
+
+
+</script>
+
+</body>
+</html>

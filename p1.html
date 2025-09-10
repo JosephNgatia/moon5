@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Voice Call</title>
+  <style>
+    body {
+      background: black;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+
+    img {
+      border-radius: 50%;
+      width: 120px;
+      height: 120px;
+      margin-bottom: 20px;
+      border: 3px solid hotpink;
+      box-shadow: 0 0 15px hotpink;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+
+    #callStatus {
+      margin: 10px 0;
+      color: lightgreen;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-top: 25px;
+      justify-content: center;
+    }
+
+    .controls button,
+    .controls input[type="range"] {
+      padding: 10px 15px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .mute {
+      background: orange;
+      color: white;
+    }
+
+    .end {
+      background: crimson;
+      color: white;
+    }
+
+    .speaker {
+      background: royalblue;
+      color: white;
+    }
+
+    .volume {
+      width: 120px;
+    }
+
+    .label {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: #ccc;
+    }
+  </style>
+</head>
+<body>
+  <img id="avatar" src="" alt="User Avatar" />
+  <h2 id="username">Caller</h2>
+  <div id="callStatus">Call in progress... <span id="timer">00:00</span></div>
+
+  <div class="controls">
+    <button class="mute" onclick="toggleMute()">Mute</button>
+    <button class="speaker" onclick="toggleSpeaker()">Speaker: Off</button>
+    <input type="range" min="0" max="100" value="100" class="volume" id="volumeSlider" />
+    <button class="end" onclick="endCall()">End Call</button>
+  </div>
+  <div class="label">Volume</div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const socket = io(); // Automatically connects to same server
+</script>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const user = params.get("user");
+    const avatar = params.get("avatar");
+
+    document.getElementById("username").textContent = user;
+    document.getElementById("avatar").src = avatar;
+
+    // Call Timer
+    let seconds = 0;
+    const timerEl = document.getElementById("timer");
+    const interval = setInterval(() => {
+      seconds++;
+      const mins = String(Math.floor(seconds / 60)).padStart(2, '0');
+      const secs = String(seconds % 60).padStart(2, '0');
+      timerEl.textContent = `${mins}:${secs}`;
+    }, 1000);
+
+    // Mute Toggle
+    let isMuted = false;
+    function toggleMute() {
+      isMuted = !isMuted;
+      document.querySelector('.mute').textContent = isMuted ? "Unmute" : "Mute";
+      console.log(isMuted ? "Mic muted" : "Mic unmuted");
+    }
+
+    // Speaker Toggle (simulated)
+    let speakerOn = false;
+    function toggleSpeaker() {
+      speakerOn = !speakerOn;
+      document.querySelector('.speaker').textContent = "Speaker: " + (speakerOn ? "On" : "Off");
+      console.log("Speaker is now", speakerOn ? "On" : "Off");
+    }
+
+    // Volume Control
+    const volumeSlider = document.getElementById("volumeSlider");
+    volumeSlider.addEventListener("input", () => {
+      const volume = volumeSlider.value / 100;
+      console.log("Volume set to:", volume);
+      // In real implementation, this would adjust remote audio stream volume
+    });
+
+    // End Call
+    function endCall() {
+      clearInterval(interval);
+      alert("Call ended.");
+      window.location.href = "dashboard.html";
+    }
+
+    // Auto-delete call data after 5 minutes
+    setTimeout(() => {
+      console.log("Call data auto-deleted");
+      // Placeholder for backend cleanup
+    }, 5 * 60 * 1000);
+  </script>
+</body>
+</html>

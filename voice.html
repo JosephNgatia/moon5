@@ -1,0 +1,59 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Voice Call</title>
+  <style>
+    body {
+      background: black;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      font-family: Arial, sans-serif;
+    }
+    img {
+      border-radius: 50%;
+      width: 120px;
+      height: 120px;
+      margin-bottom: 20px;
+      border: 3px solid hotpink;
+      box-shadow: 0 0 15px hotpink;
+    }
+    
+  </style>
+  
+</head>
+<body>
+  <img id="avatar" src="" alt="User Avatar" />
+  <h2 id="username"></h2>
+  <p>Voice Call Page</p>
+
+ <script>
+  const params = new URLSearchParams(window.location.search);
+
+  // 🔍 Debug log to check query parameters
+  console.log("Query params:", [...params.entries()]);
+
+  const user = params.get("user");
+  const avatar = params.get("avatar");
+
+  console.log("User:", user);
+  console.log("Avatar URL:", avatar);
+
+  document.getElementById("username").textContent = user || "Unknown Caller";
+  document.getElementById("avatar").src = avatar || "";
+</script>
+<!-- Load the Socket.IO client -->
+<script src="/socket.io/socket.io.js"></script>
+
+<!-- Initialize a socket connection -->
+<script>
+   const socket = io("http://localhost:3000"); // or use window.location.origin
+</script>
+
+</body>
+</html>

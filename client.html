@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>GhostChat Client</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    body { font-family: Arial; background: #111; color: white; padding: 20px; }
+    input, button { padding: 8px; margin: 5px; }
+    #messages { margin-top: 20px; max-height: 300px; overflow-y: auto; border: 1px solid #444; padding: 10px; }
+  </style>
+</head>
+<body>
+
+  <h2>👻 GhostChat Client</h2>
+
+  <input id="nameInput" placeholder="Enter your name" />
+  <button onclick="joinChat()">Join Chat</button>
+  <br>
+  <input id="messageInput" placeholder="Say something..." />
+  <button onclick="sendMessage()">Send</button>
+
+  <div id="messages"></div>
+
+  <h3>WebRTC Signaling Test</h3>
+  <input id="roomInput" placeholder="Room ID" />
+  <button onclick="joinRoom()">Join Room</button>
+  <br>
+  <button onclick="sendOffer()">Send Offer</button>
+  <button onclick="sendAnswer()">Send Answer</button>
+  <button onclick="sendCandidate()">Send ICE</button>
+
+  <script>
+    const socket = io();
+    const messages = document.getElementById("messages");
+
+    function joinChat() {
+      const name = document.getElementById("nameInput").value;
+      socket.emit("join", name);
+    }
+
+    function sendMessage() {
+      const msg = document.getElementById("messageInput").value;
+      socket.emit("chat", msg);
+    }
+
+    socket.on("chat", (msg) => {
+      const div = document.createElement("div");
+      div.textContent = msg;
+      messages.appendChild(div);
+    });
+
+    function joinRoom() {
+      const room = document.getElementById("roomInput").value;
+      socket.emit("join-room", room);
+    }
+
+    function sendOffer() {
+      const room = document.getElementById("roomInput").value;
+      socket.emit("offer", { room, offer: { sdp: "dummy-offer" } });
+    }
+
+    function sendAnswer() {
+      const room = document.getElementById("roomInput").value;
+      socket.emit("answer", { room, answer: { sdp: "dummy-answer" } });
+    }
+
+    function sendCandidate() {
+      const room = document.getElementById("roomInput").value;
+      socket.emit("ice-candidate", { room, candidate: { candidate: "dummy-candidate" } });
+    }
+
+    socket.on("offer", (data) => console.log("📡 Received offer:", data));
+    socket.on("answer", (data) => console.log("📡 Received answer:", data));
+    socket.on("ice-candidate", (data) => console.log("📡 Received ICE candidate:", data));
+  </script>
+
+</body>
+</html>

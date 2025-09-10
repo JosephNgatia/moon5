@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GhostChat | Welcome</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: black;
+      color: #00f0ff;
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 0;
+    }
+
+    .title-container {
+      position: absolute;
+      top: 40%;
+      width: 100%;
+      text-align: center;
+      z-index: 2;
+    }
+
+    .main-title {
+      font-size: 3.5rem;
+      text-shadow: 0 0 15px #00f0ff, 0 0 25px #00f0ff;
+      letter-spacing: 3px;
+    }
+
+    .subtext {
+      font-size: 1.1rem;
+      color: white;
+      margin-top: 10px;
+      opacity: 0;
+      transition: opacity 2s;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1em;
+      background: #00f0ff;
+      animation: blink 0.7s infinite;
+      margin-left: 3px;
+      vertical-align: bottom;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="starfield"></canvas>
+
+  <div class="title-container">
+    <div class="main-title" id="typing"><span id="typed"></span><span class="cursor"></span></div>
+    <div class="subtext" id="subtext">BY JB TECHNOLOGIES...</div>
+  </div>
+
+  <script>
+    // Starfield setup
+    const canvas = document.getElementById('starfield');
+    const ctx = canvas.getContext('2d');
+    let stars = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function createStars(count) {
+      stars = [];
+      for (let i = 0; i < count; i++) {
+        stars.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          radius: Math.random() * 2.5 + 0.2,
+          dx: (Math.random() - 0.5) * 2,
+          dy: (Math.random() - 0.5) * 2,
+        });
+      }
+    }
+
+    function drawStars() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#00f0ff";
+      for (const star of stars) {
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        star.x += star.dx;
+        star.y += star.dy;
+
+        if (star.x < 0 || star.x > canvas.width) star.dx *= -1;
+        if (star.y < 0 || star.y > canvas.height) star.dy *= -1;
+      }
+      requestAnimationFrame(drawStars);
+    }
+
+    createStars(600); // More stars
+    drawStars();
+
+    // Typing animation
+    const text = "GHOSTCHAT";
+    const typedSpan = document.getElementById("typed");
+    const subtext = document.getElementById("subtext");
+    let i = 0;
+
+    function startTyping() {
+      if (i < text.length) {
+        typedSpan.innerHTML += text.charAt(i);
+        i++;
+        setTimeout(startTyping, 150);
+      } else {
+        subtext.style.opacity = 1;
+        setTimeout(() => {
+          window.location.href = "login.html"; // Change to your actual login page
+        }, 5000);
+      }
+    }
+
+    startTyping();
+  </script>
+
+</body>
+</html>

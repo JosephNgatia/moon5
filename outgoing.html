@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calling... - GhostCall</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Arial', sans-serif;
+      background: radial-gradient(#000000, #1a1a1a);
+      color: white;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      height: 100vh;
+    }
+    .callee-info {
+      margin-bottom: 20px;
+    }
+    .avatar {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background-size: cover;
+      background-position: center;
+      margin: 0 auto 15px;
+      border: 3px solid #00f0ff;
+      box-shadow: 0 0 8px #00f0ff;
+    }
+    .name {
+      font-size: 1.5rem;
+      font-weight: bold;
+    }
+    .status {
+      font-size: 1rem;
+      opacity: 0.7;
+      margin-top: 5px;
+    }
+    .end-call {
+      margin-top: 40px;
+      background: crimson;
+      border: none;
+      color: white;
+      padding: 15px 30px;
+      border-radius: 30px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="callee-info">
+    <div class="avatar" id="avatar"></div>
+    <div class="name" id="calleeName">Calling...</div>
+    <div class="status" id="callType">Connecting...</div>
+  </div>
+
+  <button class="end-call" id="endCallBtn">End Call</button>
+
+  <audio id="ringtone" autoplay loop>
+    <source src="https://cdn.pixabay.com/audio/2023/03/01/audio_8c4b2f97c3.mp3" type="audio/mp3">
+  </audio> 
+  <script src="/socket.io/socket.io.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const socket = io("http://localhost:3010");
+
+  const params = new URLSearchParams(window.location.search);
+  const to = params.get("to");
+  const type = params.get("type"); // 'voice' or 'video'
+  const avatar = params.get("avatar");
+  const from = localStorage.getItem("user");
+
+  // Set display info
+  document.getElementById("calleeName").textContent = to;
+  document.getElementById("callType").textContent = `Calling (${type})...`;
+  document.getElementById("avatar").style.backgroundImage = `url('${avatar}')`;
+
+  // Emit the call again just in case (safety net)
+  socket.emit("call:outgoing", { from, to, type, avatar });
+
+  // Wait for receiver to accept the call
+  socket.on("call:accepted", (data) => {
+    if (data.from === to && data.to === from) {
+      document.getElementById("ringtone").pause();
+
+      const target = type === "voice" ? "voice.html" : "video.html";
+      window.location.href = `${target}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&avatar=${encodeURIComponent(avatar)}`;
+    }
+  });
+
+  // Handle decline or missed
+  socket.on("call:declined", () => {
+    alert("Call was declined.");
+    window.location.href = "dashboard.html";
+  });
+
+  socket.on("call:missed", () => {
+    alert("Call was missed.");
+    window.location.href = "dashboard.html";
+  });
+
+  function cancelCall() {
+  const ringtone = document.getElementById("ringtone");
+  if (ringtone) ringtone.pause();
+
+  // Inform the server you're ending the call
+  socket.emit("call:declined", { from, to });
+
+  // Redirect to dashboard
+  window.location.href = "dashboard.html";
+}
+
+// Attach event listener to the button
+document.getElementById("endCallBtn").addEventListener("click", cancelCall);
+  // Timeout after 30 seconds
+  setTimeout(cancelCall, 30000);
+</script>
+
+
+</body>
+</html>

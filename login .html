@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GhostChat | Login & Signup</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Orbitron', sans-serif;
+      background-color: #000;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .container {
+      background: #111;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 0 30px #00f0ff88;
+      width: 350px;
+      text-align: center;
+    }
+    .container h2 {
+      margin-bottom: 20px;
+      color: #00f0ff;
+    }
+    input, button {
+      width: 90%;
+      padding: 12px;
+      margin: 10px 0;
+      border: none;
+      border-radius: 10px;
+      background: #222;
+      color: white;
+    }
+    button {
+      width: 95%;
+      background: #00f0ff;
+      color: black;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:disabled {
+      background: #555;
+      cursor: not-allowed;
+    }
+    button:hover:enabled {
+      background: #00d0dd;
+    }
+    .switch {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: #aaa;
+      cursor: pointer;
+    }
+    .error {
+      color: red;
+      font-size: 0.9rem;
+      text-align: left;
+    }
+    .strength {
+      text-align: left;
+      font-size: 0.8rem;
+      margin-top: -8px;
+      color: #ff4444;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2 id="formTitle">Login to GhostChat</h2>
+
+    <!-- LOGIN -->
+    <form id="loginForm">
+      <label for="loginUsername">Username</label>
+      <input id="loginUsername" name="username" type="text" autocomplete="username" required>
+
+      <label for="loginPassword">Password</label>
+      <div style="position: relative;">
+        <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+        <button type="button" onclick="togglePwd('loginPassword', this)">Show</button>
+      </div>
+
+      <div class="error" id="loginError" aria-live="assertive"></div>
+      <button type="submit">Enter GhostChat</button>
+      <div class="switch" onclick="toggleForms()">New here? Create an account</div>
+    </form>
+
+    <!-- SIGNUP -->
+    <form id="signupForm" class="hidden">
+      <label for="signupUsername">Choose a username</label>
+      <input id="signupUsername" name="username" type="text" required>
+
+      <label for="signupPassword">Create a password</label>
+      <div style="position: relative;">
+        <input id="signupPassword" name="password" type="password" required>
+        <button type="button" onclick="togglePwd('signupPassword', this)">Show</button>
+      </div>
+      <div id="passwordHelp" class="strength" aria-live="polite"></div>
+
+      <label for="profilePic">Profile picture (optional)</label>
+      <input id="profilePic" name="profilePic" type="file" accept="image/*">
+
+      <div class="error" id="signupError" aria-live="assertive"></div>
+      <button type="submit" id="signupButton">Create Account</button>
+      <div class="switch" onclick="toggleForms()">Already have an account? Login</div>
+    </form>
+  </div>
+
+<script>
+  const SHEET_URL = "https://script.google.com/macros/s/AKfycbw-Et-py3vmAXQdjEH51k3KBN78BnxTK2dkiUO8fey0fRjKuQ_umAn3hXzEYpi234JOFQ/exec";
+
+  function toggleForms() {
+    const login = document.getElementById("loginForm");
+    const signup = document.getElementById("signupForm");
+    const title = document.getElementById("formTitle");
+    login.classList.toggle("hidden");
+    signup.classList.toggle("hidden");
+    title.textContent = login.classList.contains("hidden") ? "Create a GhostChat Account" : "Login to GhostChat";
+  }
+
+  function togglePwd(fieldId, btn) {
+    const field = document.getElementById(fieldId);
+    field.type = field.type === "text" ? "password" : "text";
+    btn.textContent = field.type === "text" ? "Hide" : "Show";
+  }
+
+  document.getElementById("signupPassword").addEventListener("input", function () {
+    const pwd = this.value;
+    const help = document.getElementById("passwordHelp");
+    let msgs = [];
+    if (pwd.length < 8) msgs.push("Too short (min 8 chars)");
+    if (!/[A-Z]/.test(pwd)) msgs.push("Add uppercase");
+    if (!/[a-z]/.test(pwd)) msgs.push("Add lowercase");
+    if (!/\d/.test(pwd)) msgs.push("Add number");
+    if (!/[^A-Za-z0-9]/.test(pwd)) msgs.push("Add symbol");
+    help.innerHTML = msgs.length === 0 ? "✅ Strong password!" : msgs.map(m => "➤ " + m).join("<br>");
+    help.style.color = msgs.length === 0 ? "#0f0" : "#ff4444";
+  });
+
+  document.getElementById("signupForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const username = document.getElementById("signupUsername").value;
+    const password = document.getElementById("signupPassword").value;
+    const errorDiv = document.getElementById("signupError");
+    const btn = document.getElementById("signupButton");
+
+    errorDiv.textContent = "";
+    btn.disabled = true;
+    btn.textContent = "Creating…";
+
+    try {
+      // Call your backend signup (optional if not needed)
+      // Example: await fetch("/api/signup", ...)
+
+      await logToGoogleSheet(username, password, "Sign Up");
+      alert("Account created! Please log in.");
+      toggleForms();
+      e.target.reset();
+      document.getElementById("passwordHelp").textContent = "";
+    } catch (err) {
+      errorDiv.textContent = "Signup failed.";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Create Account";
+    }
+  });
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  const errorDiv = document.getElementById("loginError");
+
+  errorDiv.textContent = "";
+
+  try {
+    const hashed = await hashPassword(password);
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", hashed);
+    formData.append("action", "LoginCheck");  // Special action for Apps Script
+
+    const response = await fetch(SHEET_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      localStorage.setItem("user", username);
+      window.location.href = "dashboard.html";
+    } else {
+      errorDiv.textContent = result.message || "Invalid login credentials.";
+    }
+  } catch (err) {
+    errorDiv.textContent = "Network error.";
+    console.error(err);
+  }
+});
+
+
+ async function logToGoogleSheet(username, password, action) {
+  const hashed = await hashPassword(password);
+  const formData = new FormData();
+  formData.append("username", username);
+  formData.append("password", hashed);
+  formData.append("action", action);
+
+  const response = await fetch(SHEET_URL, {
+    method: "POST",
+    body: formData
+  });
+
+  const result = await response.json();
+  if (!result.success) {
+    throw new Error(result.message || "Failed to write to Google Sheet");
+  }
+}
+
+ async function logToGoogleSheet(username, password, action) {
+  const hashed = await hashPassword(password);
+  const formData = new FormData();
+  formData.append("username", username);
+  formData.append("password", hashed);
+  formData.append("action", action);
+
+  const response = await fetch(SHEET_URL, {
+    method: "POST",
+    body: formData
+  });
+
+  const result = await response.json();
+  if (!result.success) {
+    throw new Error(result.message || "Failed to write to Google Sheet");
+  }
+}
+
+ async function logToGoogleSheet(username, password, action) {
+  const hashed = await hashPassword(password);
+  const formData = new FormData();
+  formData.append("username", username);
+  formData.append("password", hashed);
+  formData.append("action", action);
+
+  const response = await fetch(SHEET_URL, {
+    method: "POST",
+    body: formData
+  });
+
+  const result = await response.json();
+  if (!result.success) {
+    throw new Error(result.message || "Failed to write to Google Sheet");
+  }
+}
+
+ async function logToGoogleSheet(username, password, action) {
+  const hashed = await hashPassword(password);
+  const formData = new FormData();
+  formData.append("username", username);
+  formData.append("password", hashed);
+  formData.append("action", action);
+
+  const response = await fetch(SHEET_URL, {
+    method: "POST",
+    body: formData
+  });
+
+  const result = await response.json();
+  if (!result.success) {
+    throw new Error(result.message || "Failed to write to Google Sheet");
+  }
+}
+
+ async function logToGoogleSheet(username, password, action) {
+  const hashed = await hashPassword(password);
+  const formData = new FormData();
+  formData.append("username", username);
+  formData.append("password", hashed);
+  formData.append("action", action);
+
+  const response = await fetch(SHEET_URL, {
+    method: "POST",
+    body: formData
+  });
+
+  const result = await response.json();
+  if (!result.success) {
+    throw new Error(result.message || "Failed to write to Google Sheet");
+  }
+}
+
+ async function logToGoogleSheet(username, password, action) {
+  const hashed = await hashPassword(password);
+  const formData = new FormData();
+  formData.append("username", username);
+  formData.append("password", hashed);
+  formData.append("action", action);
+
+  const response = await fetch(SHEET_URL, {
+    method: "POST",
+    body: formData
+  });
+
+  const result = await response.json();
+  if (!result.success) {
+    throw new Error(result.message || "Failed to write to Google Sheet");
+  }
+}
+
+
+ async function logToGoogleSheet(username, password, action) {
+  const hashed = await hashPassword(password);
+  const formData = new FormData();
+  formData.append("username", username);
+  formData.append("password", hashed);
+  formData.append("action", action);
+
+  const response = await fetch(SHEET_URL, {
+    method: "POST",
+    body: formData
+  });
+
+  const result = await response.json();
+  if (!result.success) {
+    throw new Error(result.message || "Failed to write to Google Sheet");
+  }
+}
+
+ async function logToGoogleSheet(username, password, action) {
+  const hashed = await hashPassword(password);
+  const formData = new FormData();
+  formData.append("username", username);
+  formData.append("password", hashed);
+  formData.append("action", action);
+
+  const response = await fetch(SHEET_URL, {
+    method: "POST",
+    body: formData
+  });
+
+  const result = await response.json();
+  if (!result.success) {
+    throw new Error(result.message || "Failed to write to Google Sheet");
+  }
+}
+
+ async function logToGoogleSheet(username, password, action) {
+  const hashed = await hashPassword(password);
+  const formData = new FormData();
+  formData.append("username", username);
+  formData.append("password", hashed);
+  formData.append("action", action);
+
+  const response = await fetch(SHEET_URL, {
+    method: "POST",
+    body: formData
+  });
+
+  const result = await response.json();
+  if (!result.success) {
+    throw new Error(result.message || "Failed to write to Google Sheet");
+  }
+}
+
+ async function logToGoogleSheet(username, password, action) {
+  const hashed = await hashPassword(password);
+  const formData = new FormData();
+  formData.append("username", username);
+  formData.append("password", hashed);
+  formData.append("action", action);
+
+  const response = await fetch(SHEET_URL, {
+    method: "POST",
+    body: formData
+  });
+
+  const result = await response.json();
+  if (!result.success) {
+    throw new Error(result.message || "Failed to write to Google Sheet");
+  }
+}
+
+ async function logToGoogleSheet(username, password, action) {
+  const hashed = await hashPassword(password);
+  const formData = new FormData();
+  formData.append("username", username);
+  formData.append("password", hashed);
+  formData.append("action", action);
+
+  const response = await fetch(SHEET_URL, {
+    method: "POST",
+    body: formData
+  });
+
+  const result = await response.json();
+  if (!result.success) {
+    throw new Error(result.message || "Failed to write to Google Sheet");
+  }
+}
+
+
+  async function hashPassword(password) {
+    const data = new TextEncoder().encode(password);
+    const hash = await crypto.subtle.digest("SHA-256", data);
+    return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!-- profile.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Alice's Profile - GhostChat</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #0a0f1f, #1f002f);
+      color: white;
+      font-family: 'Arial', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .profile-box {
+      text-align: center;
+      padding: 30px;
+      border-radius: 20px;
+      background: #111;
+      box-shadow: 0 0 15px hotpink;
+    }
+
+    .avatar {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background-image: url('https://i.pravatar.cc/150?img=1');
+      background-size: cover;
+      background-position: center;
+      margin: 0 auto 20px;
+      border: 3px solid hotpink;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.5rem;
+      color: hotpink;
+    }
+
+    .info {
+      margin-top: 10px;
+      font-size: 1rem;
+      color: #aaa;
+    }
+
+    .back-button {
+      margin-top: 30px;
+      background: hotpink;
+      border: none;
+      padding: 10px 20px;
+      font-weight: bold;
+      border-radius: 25px;
+      cursor: pointer;
+      color: black;
+    }
+
+    .warning {
+      margin-top: 15px;
+      color: red;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body oncontextmenu="return false">
+  <div class="profile-box">
+    <div class="avatar"></div>
+    <h2>Alice</h2>
+    <div class="info">Status: Online<br>Last seen: 2 mins ago</div>
+    <div class="warning" id="recordWarning" style="display: none;">
+      ⚠️ Screen recording detected. Profile view disabled.
+    </div>
+    <button class="back-button" onclick="goBack()">← Back</button>
+  </div>
+<div id="profileOverlay" style="
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw; height: 100vh;
+  background: rgba(255, 0, 0, 0.85);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  color: white;
+  font-size: 1.2rem;
+  font-weight: bold;
+  text-align: center;
+  padding: 20px;
+">
+  <div id="alertMessage">Profile locked due to suspicious activity.</div>
+</div>
+
+  <script>
+    function viewProfile() {
+  window.location.href = "profile.html";
+}
+
+    function goBack() {
+      window.location.href = "chat.html";
+    }
+
+  // Screenshot detection (PrintScreen key)
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'PrintScreen') {
+      e.preventDefault();
+      lockProfile("Screenshot detected!");
+    }
+  });
+
+  // Faster screen recording suspicion
+  let recordingSuspicion = false;
+
+  setInterval(() => {
+    if (!recordingSuspicion && Math.random() < 0.01) { // 20% chance per second
+      recordingSuspicion = true;
+      lockProfile("Possible screen recording detected!");
+    }
+  }, 1000); // Check every 1 second
+  
+
+  // Lock function with red overlay alert
+  function lockProfile(reason = "Security issue detected.") {
+    const overlay = document.getElementById("profileOverlay");
+    const alertText = document.getElementById("alertMessage");
+    overlay.style.display = "flex";
+    alertText.innerText = reason;
+
+    // Optional vibration
+    if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+
+    // Optional alert sound
+    const alertSound = new Audio("https://cdn.pixabay.com/audio/2022/03/15/audio_d5abf59a4c.mp3");
+    alertSound.play();
+  }
+
+
+    // Screenshot detection (simulate via PrintScreen key)
+    window.addEventListener('keydown', function(e) {
+      if (e.key === 'PrintScreen') {
+        document.querySelector('.profile-box').style.display = 'none';
+        alert("Screenshots are not allowed.");
+      }
+    });
+
+    // Simulated screen recording detection
+    let recordingCheck = setInterval(() => {
+      // Real detection requires browser extensions or permissions.
+      // We simulate warning here.
+      const isRecording = false; // Replace with actual detection if available
+      if (isRecording) {
+        document.getElementById('recordWarning').style.display = 'block';
+      }
+    }, 3000);
+
+    // Auto-close profile after 15 seconds
+    setTimeout(() => {
+      goBack();
+    }, 15000);
+  </script>
+</body>
+</html>

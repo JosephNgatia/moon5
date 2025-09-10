@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Incoming Call</title>
+  <style>
+    body {
+      background: #000;
+      color: #fff;
+      font-family: Orbitron, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      text-align: center;
+      padding: 20px;
+    }
+    img, video {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      border: 3px solid hotpink;
+      box-shadow: 0 0 20px hotpink;
+      margin-bottom: 20px;
+      object-fit: cover;
+    }
+    h2 {
+      margin: 0;
+      font-size: 1.8rem;
+    }
+    .call-type {
+      margin-top: 8px;
+      color: #ccc;
+      font-size: 1rem;
+    }
+    .btns {
+      margin-top: 25px;
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .btns button, input[type="range"] {
+      padding: 10px 16px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .accept { background: limegreen; color: white; }
+    .decline { background: crimson; color: white; }
+    .mute { background: orange; color: white; }
+    .volume-slider { width: 120px; }
+    .hidden { display: none; }
+    .label { margin-top: 5px; color: #aaa; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <div id="mediaPreview">
+    <img id="avatar" src="" alt="Caller Avatar" />
+    <video id="videoPreview" autoplay muted playsinline class="hidden"></video>
+  </div>
+
+  <h2 id="callerName">GhostCaller</h2>
+  <div class="call-type" id="callTypeText">Voice Call</div>
+  <p>Incoming call...</p>
+
+  <div class="btns">
+    <button class="accept" id="acceptBtn" onclick="acceptCall()">Accept</button>
+    <button class="decline" onclick="declineCall()">Decline</button>
+    <button class="mute hidden" id="muteBtn" onclick="toggleMute()">Mute</button>
+    <input type="range" min="0" max="100" value="100" class="volume-slider hidden" id="volumeSlider" />
+  </div>
+  <div class="label hidden" id="volumeLabel">Volume</div>
+
+  <!-- 🔔 Ringtone -->
+  <audio id="ringtone" autoplay loop>
+    <source src="https://actions.google.com/sounds/v1/alarms/phone_alerts_and_rings.ogg" type="audio/ogg">
+    Your browser does not support the audio tag.
+  </audio>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const avatar = params.get("avatar") || "default-avatar.png";
+    const name = params.get("user") || "GhostCaller";
+    const type = params.get("type") || "voice";
+
+    document.getElementById("callerName").textContent = name;
+    document.getElementById("avatar").src = avatar;
+    document.getElementById("callTypeText").textContent = type === "video" ? "Video Call" : "Voice Call";
+
+    const acceptBtn = document.getElementById("acceptBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    const volumeSlider = document.getElementById("volumeSlider");
+    const volumeLabel = document.getElementById("volumeLabel");
+    const avatarImg = document.getElementById("avatar");
+    const videoPreview = document.getElementById("videoPreview");
+    const ringtone = document.getElementById("ringtone");
+
+    let callHandled = false;
+    let stream = null;
+    let isMuted = false;
+
+    const timeout = setTimeout(() => {
+      if (callHandled) return;
+      callHandled = true;
+      stopRingtone();
+      alert("Missed call from " + name);
+      goBack();
+    }, 10000);
+
+   async function acceptCall() {
+  if (callHandled) return;
+  callHandled = true;
+  clearTimeout(timeout);
+  stopRingtone();
+  acceptBtn.classList.add("hidden");
+  muteBtn.classList.remove("hidden");
+  volumeSlider.classList.remove("hidden");
+  volumeLabel.classList.remove("hidden");
+
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: true,
+      video: type === "video"
+    });
+
+    if (type === "video") {
+      avatarImg.classList.add("hidden");
+      videoPreview.classList.remove("hidden");
+      videoPreview.srcObject = stream;
+    }
+
+    console.log("Media stream started.");
+
+    // Optional delay before redirecting to the actual call screen
+    setTimeout(() => {
+      const redirectPage = type === "video" ? "video.html" : "voice.html";
+      const query = `?user=${encodeURIComponent(name)}&avatar=${encodeURIComponent(avatar)}&type=${encodeURIComponent(type)}`;
+      window.location.href = redirectPage + query;
+    }, 1500); // Adjust delay as needed
+
+  } catch (err) {
+    console.error("Media access failed:", err);
+    alert("Could not access microphone/camera.");
+    goBack();
+  }
+}
+    function toggleMute() {
+      if (!stream) return;
+      isMuted = !isMuted;
+      stream.getAudioTracks().forEach(track => {
+        track.enabled = !isMuted;
+      });
+      muteBtn.textContent = isMuted ? "Unmute" : "Mute";
+    }
+
+    function declineCall() {
+      if (callHandled) return;
+      callHandled = true;
+      clearTimeout(timeout);
+      stopRingtone();
+
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+      }
+
+      alert("Call declined.");
+      goBack();
+    }
+
+    function stopRingtone() {
+      ringtone.pause();
+      ringtone.currentTime = 0;
+    }
+
+    function goBack() {
+      stopRingtone();
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+      }
+      window.location.href = "dashboard.html";
+    }
+
+    // Auto-delete call data after 5 minutes
+    setTimeout(() => {
+      console.log("Call data auto-deleted");
+      // Placeholder for backend cleanup
+    }, 5 * 60 * 1000);
+  </script>
+  <!-- Load the Socket.IO client -->
+<script src="/socket.io/socket.io.js"></script>
+
+<!-- Initialize a socket connection -->
+<script>
+   const socket = io("http://localhost:3000"); // or use window.location.origin
+</script>
+
+</body>
+</html>

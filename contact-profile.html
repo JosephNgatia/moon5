@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Contact Profile</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 40px;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to bottom, #111, #222);
+      color: white;
+      text-align: center;
+      position: relative;
+    }
+
+    .profile-container {
+      opacity: 1;
+      transition: opacity 0.4s ease;
+    }
+
+    .profile-pic {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      margin-bottom: 20px;
+      border: 3px solid hotpink;
+      box-shadow: 0 0 10px hotpink;
+    }
+
+    .name {
+      font-size: 1.8rem;
+      font-weight: bold;
+    }
+
+    .back-btn {
+      margin-top: 30px;
+      background: hotpink;
+      border: none;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 25px;
+      cursor: pointer;
+    }
+
+    .locked-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.9);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      color: red;
+      font-size: 1.2rem;
+      z-index: 100;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .locked-overlay.show {
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+  <div class="profile-container" id="profileContainer">
+    <img id="profilePic" class="profile-pic" src="" alt="Profile Picture">
+    <div class="name" id="contactName">Contact Name</div>
+    <p>This is a public profile. Behavior is monitored for security.</p>
+    <button class="back-btn" onclick="history.back()">← Back</button>
+  </div>
+
+  <div class="locked-overlay" id="lockedOverlay">
+    🚫 Profile access locked due to suspicious activity (screenshot or screen recording detected).
+    <br><br>
+    <button class="back-btn" onclick="history.back()">Go Back</button>
+  </div>
+
+  <script>
+    const contact = localStorage.getItem("viewedUser") || "Unknown";
+    document.getElementById("contactName").textContent = contact.charAt(0).toUpperCase() + contact.slice(1);
+    document.getElementById("profilePic").src = `https://i.pravatar.cc/150?u=${contact}`;
+
+    function lockProfile() {
+      document.getElementById("lockedOverlay").classList.add("show");
+      document.getElementById("profileContainer").style.opacity = 0.2;
+    }
+
+   document.addEventListener('keydown', function (e) {
+  if (e.key === 'PrintScreen') {
+    e.preventDefault(); // Prevent screenshot if possible
+    lockProfile(); // Instantly lock the profile
+    alert("Screenshot detected. Profile is now locked.");
+  }
+});
+
+
+    // Fake screen recording detection (optional simulation)
+    let recordingSuspicion = false;
+    setInterval(() => {
+      // You can integrate better APIs here in real apps
+      if (!recordingSuspicion && Math.random() < 0.05) {
+
+        recordingSuspicion = true;
+        alert("Possible screen recording detected. Locking profile.");
+        lockProfile();
+      }
+    }, 5000);
+  </script>
+</body>
+</html>

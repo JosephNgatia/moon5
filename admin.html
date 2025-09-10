@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GhostChat Admin Dashboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #000;
+      color: #00f0ff;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: #111;
+    }
+    th, td {
+      border: 1px solid #00f0ff;
+      padding: 10px;
+      text-align: left;
+    }
+    th {
+      background-color: #00f0ff;
+      color: #000;
+    }
+    #refreshBtn {
+      background-color: #00f0ff;
+      color: #000;
+      border: none;
+      padding: 10px 20px;
+      font-weight: bold;
+      margin-bottom: 20px;
+      cursor: pointer;
+      border-radius: 8px;
+    }
+    #refreshBtn:hover {
+      background-color: #00d0dd;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>GhostChat Admin Dashboard</h1>
+  <button id="refreshBtn">Refresh Data</button>
+  <table id="dataTable">
+    <thead>
+      <tr id="headerRow"></tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+
+  <script>
+    // ✅ Check role before showing page
+    const role = localStorage.getItem("role");
+    if (role !== "admin") {
+      alert("Access denied: Admins only.");
+      window.location.href = "index.html"; // redirect non-admins
+    }
+
+    // ✅ Your Google Apps Script deployed URL (GET endpoint)
+    const SHEET_GET_URL = "https://script.google.com/macros/s/AKfycbyhctBiro0N-T9pcKXE4WvfgJvlcLt_gr9VBjXM8uhvRDQctKhks-oAV0a43FVwW958yA/exec";
+
+    // Fetch data from sheet and populate table
+    async function loadSheetData() {
+      try {
+        const response = await fetch(SHEET_GET_URL);
+        const data = await response.json();
+        populateTable(data);
+      } catch (err) {
+        console.error("Failed to load data:", err);
+        alert("Error loading data. Please check your connection or script.");
+      }
+    }
+
+    function populateTable(data) {
+      const tableBody = document.getElementById("tableBody");
+      const headerRow = document.getElementById("headerRow");
+      tableBody.innerHTML = "";
+      headerRow.innerHTML = "";
+
+      if (data.length === 0) {
+        tableBody.innerHTML = '<tr><td colspan="4">No data found</td></tr>';
+        return;
+      }
+
+      // Set table headers from keys
+      const headers = Object.keys(data[0]);
+      headers.forEach(header => {
+        const th = document.createElement("th");
+        th.textContent = header;
+        headerRow.appendChild(th);
+      });
+
+      // Add table rows
+      data.forEach(row => {
+        const tr = document.createElement("tr");
+        headers.forEach(header => {
+          const td = document.createElement("td");
+          td.textContent = row[header];
+          tr.appendChild(td);
+        });
+        tableBody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", loadSheetData);
+    window.addEventListener("load", loadSheetData);
+  </script>
+</body>
+</html>
